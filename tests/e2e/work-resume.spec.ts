@@ -34,7 +34,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => {
   bridge?.stop();
-  if (work) rmSync(work, { recursive: true, force: true });
+  if (work) rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // 止まる途中の橋渡しが書いていると ENOTEMPTY になる（tests/helpers/e2e.ts の stop と同じ）
 });
 
 /** 保管先の作業中（試験のための一時の置き場所。状態フォルダではない） */

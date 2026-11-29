@@ -77,7 +77,7 @@ test.afterAll(async () => {
   bridge?.stop();
   await Promise.all(servers.map((s) => new Promise<void>((r) => s.close(() => r()))));
   servers = [];
-  if (work) rmSync(work, { recursive: true, force: true });
+  if (work) rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // 止まる途中の橋渡しが書いていると ENOTEMPTY になる（tests/helpers/e2e.ts の stop と同じ）
 });
 
 test("SHARE で GitHub につながずに、署名して、受け口から公開の台帳に PR を出す", async ({ page }, info) => {

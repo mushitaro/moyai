@@ -28,7 +28,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => {
   bridge?.stop();
-  if (work) rmSync(work, { recursive: true, force: true });
+  if (work) rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // 止まる途中の橋渡しが書いていると ENOTEMPTY になる（tests/helpers/e2e.ts の stop と同じ）
 });
 
 /** 入れ子の縦の結合（設備 › 機器）と、末尾の集計の行（式）のある架空の様式 */

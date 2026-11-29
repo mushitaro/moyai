@@ -37,7 +37,7 @@ test.beforeAll(() => {
   expect(b.code, b.err).toBe(0);
 });
 test.afterAll(() => {
-  if (work) rmSync(work, { recursive: true, force: true });
+  if (work) rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // 止まる途中の橋渡しが書いていると ENOTEMPTY になる（tests/helpers/e2e.ts の stop と同じ）
 });
 
 test("架空の台帳：verify ledger で ✓ → site → ブラウザで外への要求なしに描ける", async ({ page }, info) => {

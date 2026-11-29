@@ -36,7 +36,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   bridge?.stop();
   await stub?.close();
-  if (work) rmSync(work, { recursive: true, force: true });
+  if (work) rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // 止まる途中の橋渡しが書いていると ENOTEMPTY になる（tests/helpers/e2e.ts の stop と同じ）
 });
 
 const snap = (page: Page, name: string) => page.screenshot({ path: join(DIR, `${name}.png`), fullPage: true });

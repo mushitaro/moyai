@@ -32,7 +32,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   bridge?.stop();
   await stub?.close();
-  if (work) rmSync(work, { recursive: true, force: true });
+  if (work) rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // 止まる途中の橋渡しが書いていると ENOTEMPTY になる（tests/helpers/e2e.ts の stop と同じ）
 });
 
 test("SHARE で GitHub につなぎ、署名して、公開の台帳に PR を出す", async ({ page }, info) => {
