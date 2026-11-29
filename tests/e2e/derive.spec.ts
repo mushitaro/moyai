@@ -18,7 +18,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => {
   bridge?.stop();
-  if (work) rmSync(work, { recursive: true, force: true });
+  if (work) rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // 止まる途中の橋渡しが書いていると ENOTEMPTY になる（tests/helpers/e2e.ts の stop と同じ）
 });
 
 test("トップの版の印から別の施設をつくり、第 1 版に元を残して、元の施設の下に線でつなぐ", async ({ page }, info) => {

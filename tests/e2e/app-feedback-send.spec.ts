@@ -56,7 +56,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   bridge?.stop();
   if (server) await new Promise<void>((r) => server!.close(() => r()));
-  if (work) rmSync(work, { recursive: true, force: true });
+  if (work) rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // 止まる途中の橋渡しが書いていると ENOTEMPTY になる（tests/helpers/e2e.ts の stop と同じ）
 });
 
 test("設定の「困りごと」：全文を見せ、人が「送る」を押したときだけ受け口が公開の Issue（feedback:app）を 1 つ出す。網に当たれば送らない。Claude は案を置くだけ", async ({ page }, info) => {

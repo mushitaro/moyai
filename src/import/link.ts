@@ -1086,9 +1086,7 @@ export function link(rec: Records, ask: Asker, rules: readonly ActiveRule[] = []
   for (const lp of lps) lgroups.set(`${groupKey(lp.j.units)}|${lp.pattern}`, [...(lgroups.get(`${groupKey(lp.j.units)}|${lp.pattern}`) ?? []), lp]);
   const primary = (j: Job) => j.units[0] as Occurrence;
   const lpItem = (lp: LP): QuestionItem => ({
-    file: primary(lp.j).file,
-    sheet: primary(lp.j).sheet,
-    cells: primary(lp.j).events.slice(0, 3).map((e) => e.refs[0] ?? ""),
+    ...sampleOf(primary(lp.j)),
     target: lp.options.map((m) => ({ file: m.file, sheet: m.sheet, cells: [m.ref] })),
     note: lp.j.cluster.name,
   });
@@ -1227,6 +1225,17 @@ const byFile = (a: Occurrence, b: Occurrence) => a.file.localeCompare(b.file) ||
  * 日付の範囲が重なれば、同じ作業の案にする（呼び名は資料ごとに違うので、名前では決めない）。案は形ごとにまとめて聞き、
  * 人（か AI）が受けたものだけを結ぶ。重なる相手がいくつかあるもの・日付が重ならないものも、推し量らずに聞く。
  */
+/**
+ * 作業のまとまりの見本（問いの見本の欄）：最初の作業の行と同じ資料・同じシートの行から 3 つまで。
+ * 同じ様式の日ごとのシートをまとめたまとまりは、行が何枚ものシートにある。見本のシートの名前は 1 つなので、
+ * 別のシートのセルを並べると、画面が違うシートのセルを指し、決まった答えの効いたセルも数え違える
+ */
+function sampleOf(u: Occurrence | undefined): { file: string; sheet: string | null; cells: string[] } {
+  const e0 = u?.events[0];
+  const evs = e0 ? u.events.filter((e) => e.file === e0.file && e.sheetIndex === e0.sheetIndex) : [];
+  return { file: e0?.file ?? u?.file ?? "", sheet: e0 ? e0.sheet : (u?.sheet ?? null), cells: evs.slice(0, 3).map((e) => e.refs[0] ?? "") };
+}
+
 function joinAcrossDocuments(occurrences: Occurrence[], ask: Asker, groupKey: (units: Occurrence[]) => string, docOf: (o: Occurrence) => string = (o) => o.tableId): Job[] {
   const groups = new Map<string, { c: Cluster; fy: number; units: Occurrence[] }>();
   for (const o of occurrences)
@@ -1300,13 +1309,7 @@ function joinAcrossDocuments(occurrences: Occurrence[], ask: Asker, groupKey: (u
   const datesOf = (o: Occurrence) => (o.start === o.end ? (o.start ?? "") : `${o.start ?? ""}〜${o.end ?? ""}`);
   const itemOf = (p: { units: Occurrence[]; c: Cluster }): QuestionItem => {
     const [u0, ...rest] = p.units;
-    return {
-      file: u0?.file ?? "",
-      sheet: u0?.sheet ?? null,
-      cells: (u0?.events ?? []).slice(0, 3).map((e) => e.refs[0] ?? ""),
-      target: rest.map((u) => ({ file: u.file, sheet: u.sheet, cells: u.events.slice(0, 3).map((e) => e.refs[0] ?? "") })),
-      note: p.c.name,
-    };
+    return { ...sampleOf(u0), target: rest.map((u) => sampleOf(u)), note: p.c.name };
   };
   // 形ごと（どの表とどの表か × 重なるか）にまとめて聞く
   const pgroups = new Map<string, Prop[]>();

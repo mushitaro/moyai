@@ -18,7 +18,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => {
   bridge?.stop();
-  if (work) rmSync(work, { recursive: true, force: true });
+  if (work) rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // 止まる途中の橋渡しが書いていると ENOTEMPTY になる（tests/helpers/e2e.ts の stop と同じ）
 });
 
 test("第 1 版と比べて、変わった印を朱で描き、第 2 版に署名すると比べる版が替わる", async ({ page }, info) => {

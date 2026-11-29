@@ -56,7 +56,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   bridge?.stop();
   if (server) await new Promise<void>((r) => server!.close(() => r()));
-  if (work) rmSync(work, { recursive: true, force: true });
+  if (work) rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // 止まる途中の橋渡しが書いていると ENOTEMPTY になる（tests/helpers/e2e.ts の stop と同じ）
 });
 
 test("ルールのシートで、保存のあと主ボタンが「送る」に替わり、押すと受け口が公開の Issue を 1 つ出す", async ({ page }, info) => {

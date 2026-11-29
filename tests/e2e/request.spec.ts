@@ -33,7 +33,7 @@ test.afterAll(() => {
   one?.stop();
   two?.stop();
   three?.stop();
-  if (work) rmSync(work, { recursive: true, force: true });
+  if (work) rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // 止まる途中の橋渡しが書いていると ENOTEMPTY になる（tests/helpers/e2e.ts の stop と同じ）
 });
 
 async function open(browser: Browser): Promise<Page> {

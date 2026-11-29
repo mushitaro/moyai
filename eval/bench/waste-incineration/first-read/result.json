@@ -5,12 +5,12 @@
  "only": null,
  "candidate": null,
  "reader": {
-  "commit": "ccd5d0837240ec0e734fad74e6503d4dcf8d07ec",
-  "src": "12d38749fdc9434f096f8948d6e66dfc801bdffd",
-  "packs": "876267422ef1994eedf0a2c0a1c24623985b9794",
+  "commit": "c2f541a039454a3d8420793a367cb980b708234f",
+  "src": "feb1abcb5b12c9ca2838090b749e7457d291b1b4",
+  "packs": "99e0a17ee5069956e61f33c32f467791061cc42a",
   "dirty": false
  },
- "measuredAt": "2026-11-12T20:52:18.717Z",
+ "measuredAt": "2026-11-29T18:46:04.862Z",
  "total": {
   "facilities": 5,
   "planMade": 5,
@@ -22,7 +22,7 @@
    "total": 24916
   },
   "recovery": {
-   "correct": 12748,
+   "correct": 12750,
    "total": 17920
   },
   "manDays": {
@@ -37,15 +37,15 @@
   "firstRead": {
    "firstAsked": 184,
    "restAsked": 177,
-   "restAskedNoRules": 368,
+   "restAskedNoRules": 318,
    "rules": 176,
    "ruleAnswered": 141,
    "ruleWrong": 0,
-   "askedAgain": 5,
-   "askedNew": 169,
+   "askedAgain": 7,
+   "askedNew": 167,
    "askedAgainUnanswered": 0,
    "askedAgainUnknown": 0,
-   "askedChangedAnswer": 4,
+   "askedChangedAnswer": 2,
    "skipped": [
     "hinatano",
     "kaedehara",
@@ -61,7 +61,7 @@
    "facility": "hoshinooka",
    "name": "ほしの丘リサイクルセンター",
    "files": 5,
-   "seconds": 39.8,
+   "seconds": 52.1,
    "asked": 31,
    "answered": 31,
    "open": 0,
@@ -127,7 +127,7 @@
    "facility": "hotarugawa",
    "name": "ほたる川クリーンセンター",
    "files": 6,
-   "seconds": 37.2,
+   "seconds": 44.8,
    "asked": 0,
    "answered": 0,
    "open": 0,
@@ -190,7 +190,7 @@
    "facility": "sakurazaka",
    "name": "さくら坂環境センター",
    "files": 7,
-   "seconds": 59.3,
+   "seconds": 72.9,
    "asked": 37,
    "answered": 37,
    "open": 0,
@@ -254,7 +254,7 @@
    "facility": "shirakabano",
    "name": "しらかば野クリーンセンター",
    "files": 12,
-   "seconds": 75.4,
+   "seconds": 82.7,
    "asked": 64,
    "answered": 64,
    "open": 0,
@@ -272,7 +272,7 @@
    "plan": {
     "assets": 1643,
     "works": 2081,
-    "details": 4118
+    "details": 4117
    },
    "accuracy": {
     "correct": 4446,
@@ -280,7 +280,7 @@
    },
    "extra": 0,
    "recovery": {
-    "correct": 2910,
+    "correct": 2912,
     "total": 4336
    },
    "manDays": {
@@ -303,15 +303,15 @@
    },
    "error": null,
    "firstRead": {
-    "askedAgain": 5,
+    "askedAgain": 7,
     "askedAgainUnanswered": 0,
     "askedAgainUnknown": 0,
-    "askedChangedAnswer": 3,
-    "askedNew": 58,
+    "askedChangedAnswer": 1,
+    "askedNew": 56,
     "askedAgainKinds": {
      "eventAsset": 2,
      "workLink": 2,
-     "workLinkOne": 1
+     "workLinkOne": 3
     },
     "year": "R7",
     "firstFiles": 8,
@@ -322,14 +322,14 @@
     "ruleAnswered": 62,
     "ruleWrong": 0,
     "restAsked": 64,
-    "restAskedNoRules": 176
+    "restAskedNoRules": 126
    }
   },
   {
    "facility": "umikaze",
    "name": "うみかぜエコプラント",
    "files": 6,
-   "seconds": 68.2,
+   "seconds": 77.2,
    "asked": 45,
    "answered": 45,
    "open": 0,

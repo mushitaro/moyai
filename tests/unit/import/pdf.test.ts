@@ -245,6 +245,32 @@ describe("資料をまたぐ同じ作業（台帳の Excel・日報の CSV・報
     expect(plan?.details.find((d) => d.sources.some((x) => x.file === "report.pdf"))?.manDays).toBe(5);
   });
 
+  test("結ぶ問いの見本のセルは、見本のシートにあるセルだけ（日ごとに 1 シートの日報をまとめた作業でも、別のシートのセルを並べない）", async () => {
+    // 同じ形の日報が 2 シート（4.1・4.2）。同じ位置（2 行目）に同じ作業があり、1 つのまとまりになる
+    const days = await xlsxOf((ws, wb) => {
+      rows(ws, 1, [["日付", "機器", "作業内容", "工数"], ["2024/04/01", "【架空】ポンプ甲", "点検", "3人・日"]]);
+      // 4.2 は 1 行下（3 行目）に書く：見本が 4.1 の名前で 4.2 のセルを並べれば、4.1 に無い位置になる
+      rows(wb.addWorksheet("4.2"), 1, [["日付", "機器", "作業内容", "工数"], ["", "", "", ""], ["2024/04/02", "【架空】ポンプ甲", "点検", "3人・日"]]);
+    }, "4.1");
+    const s = session();
+    await s.add([{ name: "ledger.xlsx", bytes: await ledger() }, { name: "days.xlsx", bytes: days }, { name: "report.pdf", bytes: report("6人・日") }]);
+    const join = () => s.analyze().open.find((x) => x.kind === "workJoin");
+    for (let i = 0; i < 5 && !join(); i++) acceptDefaults(s, 1);
+    const q = join();
+    const items = (q?.items ?? []).flatMap((it) => [it, ...(it.target ?? [])]).filter((it) => it.file === "days.xlsx");
+    expect(items.length).toBeGreaterThan(0);
+    // 2 シートの行が 1 つのまとまりになっている（問いの文に、日報の 4/1〜4/2 の作業が 1 つ出る）
+    // 2 シートの行が 1 つのまとまりになっている（日報の作業が「1 件」）。見本は 4.1 の行だけ
+    expect(q?.text).toContain("days.xlsx と report.pdf の作業 1 件");
+    expect(items.map((it) => [it.sheet, it.cells])).toEqual([["4.1", ["A2"]]]);
+    // どの見本も、そのシートの作業の行のセルだけを並べる（4.1 のシートの名前で、4.2 の A2 を並べない）
+    const own = new Set(s.analyze().records.events.filter((e) => e.file === "days.xlsx").map((e) => `${e.sheet}|${e.refs[0]}`));
+    for (const it of items) {
+      expect(new Set(it.cells).size).toBe(it.cells.length);
+      for (const c of it.cells) expect(own.has(`${it.sheet}|${c}`), `${it.sheet} ${c}`).toBe(true);
+    }
+  });
+
   test("結ぶ問いに「いいえ」と答えれば、資料ごとの別の記録として入れる", async () => {
     const s = session();
     await s.add([{ name: "ledger.xlsx", bytes: await ledger() }, { name: "daily.csv", bytes: daily }, { name: "report.pdf", bytes: report("6人・日") }]);

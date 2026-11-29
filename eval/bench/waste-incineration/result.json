@@ -4,16 +4,16 @@
  "only": null,
  "candidate": null,
  "reader": {
-  "commit": "ccd5d0837240ec0e734fad74e6503d4dcf8d07ec",
-  "src": "12d38749fdc9434f096f8948d6e66dfc801bdffd",
-  "packs": "876267422ef1994eedf0a2c0a1c24623985b9794",
+  "commit": "c2f541a039454a3d8420793a367cb980b708234f",
+  "src": "feb1abcb5b12c9ca2838090b749e7457d291b1b4",
+  "packs": "99e0a17ee5069956e61f33c32f467791061cc42a",
   "dirty": false
  },
- "measuredAt": "2026-11-12T20:47:36.103Z",
+ "measuredAt": "2026-11-29T18:40:31.632Z",
  "total": {
   "facilities": 11,
   "planMade": 11,
-  "asked": 539,
+  "asked": 481,
   "open": 0,
   "unresolvedAfter": 0,
   "accuracy": {
@@ -21,7 +21,7 @@
    "total": 32421
   },
   "recovery": {
-   "correct": 18542,
+   "correct": 18544,
    "total": 25026
   },
   "manDays": {
@@ -39,7 +39,7 @@
    "facility": "hinatano",
    "name": "ひなた野クリーンプラザ",
    "files": 2,
-   "seconds": 2.3,
+   "seconds": 2.8,
    "asked": 14,
    "answered": 14,
    "open": 0,
@@ -91,7 +91,7 @@
    "facility": "hoshinooka",
    "name": "ほしの丘リサイクルセンター",
    "files": 5,
-   "seconds": 17.1,
+   "seconds": 22,
    "asked": 79,
    "answered": 79,
    "open": 0,
@@ -141,7 +141,7 @@
    "facility": "hotarugawa",
    "name": "ほたる川クリーンセンター",
    "files": 6,
-   "seconds": 20.8,
+   "seconds": 24.3,
    "asked": 6,
    "answered": 6,
    "open": 0,
@@ -188,7 +188,7 @@
    "facility": "kaedehara",
    "name": "かえで原清掃工場",
    "files": 2,
-   "seconds": 0.7,
+   "seconds": 0.9,
    "asked": 8,
    "answered": 8,
    "open": 0,
@@ -237,7 +237,7 @@
    "facility": "kodamadani",
    "name": "こだま谷焼却場",
    "files": 2,
-   "seconds": 0.3,
+   "seconds": 0.4,
    "asked": 10,
    "answered": 10,
    "open": 0,
@@ -286,7 +286,7 @@
    "facility": "momijidai",
    "name": "もみじ台清掃センター",
    "files": 2,
-   "seconds": 1.1,
+   "seconds": 1.7,
    "asked": 28,
    "answered": 28,
    "open": 0,
@@ -337,7 +337,7 @@
    "facility": "nagarebashi",
    "name": "ながれ橋清掃工場",
    "files": 2,
-   "seconds": 1.9,
+   "seconds": 2.5,
    "asked": 9,
    "answered": 9,
    "open": 0,
@@ -387,7 +387,7 @@
    "facility": "sakurazaka",
    "name": "さくら坂環境センター",
    "files": 7,
-   "seconds": 28.7,
+   "seconds": 35.3,
    "asked": 78,
    "answered": 78,
    "open": 0,
@@ -438,9 +438,9 @@
    "facility": "shirakabano",
    "name": "しらかば野クリーンセンター",
    "files": 12,
-   "seconds": 30.8,
-   "asked": 195,
-   "answered": 195,
+   "seconds": 37.4,
+   "asked": 137,
+   "answered": 137,
    "open": 0,
    "openKinds": {},
    "defaulted": {
@@ -460,7 +460,7 @@
    "plan": {
     "assets": 1596,
     "works": 1985,
-    "details": 4029
+    "details": 4027
    },
    "accuracy": {
     "correct": 4427,
@@ -468,7 +468,7 @@
    },
    "extra": 0,
    "recovery": {
-    "correct": 2905,
+    "correct": 2907,
     "total": 4336
    },
    "manDays": {
@@ -495,7 +495,7 @@
    "facility": "tsubasadai",
    "name": "つばさ台環境エネルギーセンター",
    "files": 3,
-   "seconds": 1.9,
+   "seconds": 2,
    "asked": 19,
    "answered": 19,
    "open": 0,
@@ -548,7 +548,7 @@
    "facility": "umikaze",
    "name": "うみかぜエコプラント",
    "files": 6,
-   "seconds": 32.4,
+   "seconds": 35.1,
    "asked": 93,
    "answered": 93,
    "open": 0,

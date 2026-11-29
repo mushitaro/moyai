@@ -22,7 +22,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => {
   bridge?.stop();
-  if (work) rmSync(work, { recursive: true, force: true });
+  if (work) rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // 止まる途中の橋渡しが書いていると ENOTEMPTY になる（tests/helpers/e2e.ts の stop と同じ）
 });
 
 test("偽の連携で、読む → 星取表 → 確定・署名 → 突合と差分 → 人が送る（テストは鍵なし、本番は鍵が要る）", async ({ page }, info) => {

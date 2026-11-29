@@ -90,7 +90,7 @@ for (const pk of PACKS) {
     });
     test.afterAll(() => {
       bridge?.stop();
-      if (work) rmSync(work, { recursive: true, force: true });
+      if (work) rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // 止まる途中の橋渡しが書いていると ENOTEMPTY になる（tests/helpers/e2e.ts の stop と同じ）
     });
 
     test(`確定した計画で、出力も共有も、選び・入力の欄が 0、主ボタンが 1。押すと終わる（${pk.packId || "パックなし"}）`, async ({ page }) => {
