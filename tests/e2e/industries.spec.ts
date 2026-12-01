@@ -1,5 +1,5 @@
 // pack.map の画面の側（docs/plan.md §2.7・§5.1）：設定の画面のリンクから【業種】を開くと、設備の地図の全行が群（A〜H）ごとに並ぶ。
-// 中身のある 2 つには印、空のパックを選ぶと「まだ中身がありません」と出どころの候補が出る。作らない行は名前と理由。数は packs/ から数える。
+// 中身のある 2 つには印、どの空のパックも選ぶと「まだ中身がありません」と出どころの候補が出る。作らない行は名前と理由。数は packs/ から数える。
 // 先に npm run build を走らせておく。
 import { readFileSync, readdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
@@ -33,22 +33,28 @@ test("設定 → 業種：地図の全行が群ごとに並び、空のパック
     await page.screenshot({ path: shot(`industries-${tag}`), fullPage: true });
   });
 
-  await test.step("中身のある行には印。空の行を選ぶと、中身が無い 1 行と出どころの候補", async () => {
+  await test.step("中身のある行には印。どの空の行も、選ぶと中身が無い 1 行と出どころの候補", async () => {
     await expect(page.getByTestId("industry-waste-incineration")).toContainText("中身あり");
     await expect(page.getByTestId("industry-night-soil")).toContainText("中身あり");
-    // 地図の並びで最初の空の行（A の 3 つ目。画面の上の方）
+    // 地図の並びの、すべての空の行（計画 §5.1 の pack.map：どれも「中身が無い」と出どころが出る）
     const order = (JSON.parse(readFileSync("packs/_kinds/groups.json", "utf8")) as { groups: { order: string[] }[] }).groups.flatMap((g) => g.order);
-    const empty = order.find((id) => packOf(id).content === "empty")!;
-    await page.getByTestId(`industry-${empty}`).click();
-    const detail = page.getByTestId(`industry-detail-${empty}`);
-    await expect(detail).toContainText("この業種のSkillパックはまだ中身がありません。元の資料の候補：");
-    // 1 行：計画 §2.7 の言葉、候補は「発行元『名前』」、後ろに確かめた度合い
-    const cands = (packOf(empty).sourceCandidates ?? []) as { title: string; issuer: string | null; scope: string }[];
-    const line = `この業種のSkillパックはまだ中身がありません。元の資料の候補：${cands.map((c) => (c.issuer ? `${c.issuer}『${c.title}』` : c.title) + (c.scope === "group" ? "（群の候補）" : "")).join("、")}（未確認）`;
-    await expect(detail).toHaveText(line);
-    // 空の行には印を出さない（中身のある行だけ「✓ 中身あり」）
-    await expect(page.getByTestId(`industry-${empty}`)).toHaveText(packOf(empty).name);
-    await page.screenshot({ path: shot(`industries-selected-${tag}`), fullPage: true });
+    const empties = order.filter((id) => packOf(id).content === "empty");
+    // 作らない行（群の無い行。下の手順で名前と理由を見る）のほかの、すべての空のパック
+    expect(empties.length).toBe(folders.filter((id) => packOf(id).content === "empty" && packOf(id).group !== null).length);
+    expect(empties.length).toBeGreaterThan(0);
+    for (const [i, empty] of empties.entries()) {
+      await page.getByTestId(`industry-${empty}`).click();
+      const detail = page.getByTestId(`industry-detail-${empty}`);
+      // 1 行：計画 §2.7 の言葉、候補は「発行元『名前』」、後ろに確かめた度合い
+      const cands = (packOf(empty).sourceCandidates ?? []) as { title: string; issuer: string | null; scope: string }[];
+      expect(cands.length, `${empty} に出どころの候補がある`).toBeGreaterThan(0);
+      const line = `この業種のSkillパックはまだ中身がありません。元の資料の候補：${cands.map((c) => (c.issuer ? `${c.issuer}『${c.title}』` : c.title) + (c.scope === "group" ? "（群の候補）" : "")).join("、")}（未確認）`;
+      await expect(detail, empty).toHaveText(line);
+      // 空の行には印を出さない（中身のある行だけ「✓ 中身あり」）
+      await expect(page.getByTestId(`industry-${empty}`), empty).toHaveText(packOf(empty).name);
+      // 画面の写しは最初の空の行だけ（A の 3 つ目。画面の上の方）
+      if (i === 0) await page.screenshot({ path: shot(`industries-selected-${tag}`), fullPage: true });
+    }
   });
 
   await test.step("作らない行は、名前と理由", async () => {
