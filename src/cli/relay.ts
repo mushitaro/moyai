@@ -6,7 +6,8 @@
 // 起こした直後の答えには、作業画面の URL を workScreenUrl として添える（--no-open なので、画面は開いていない）。
 // 古い版の橋渡しを替える（運営者 11-07「こういうのを全部自動でやってくれないと」）：鍵ファイルの橋渡しの版（ビルドの commit）が中継の版と違えば、
 // 鍵を添えて止める合図（経路 relayStop）を送り、鍵ファイルが消えるのを待って（上限 REPLACE_WAIT_MS）、新しい版の橋渡しを起こす。
-// 替えた直後の答えには、workScreenUrl と「作業画面を読み込み直す」の字を添える。版が片方でも分からなければ替えない。
+// 替えた直後の答えには、workScreenUrl と替えた知らせを添える（開いている作業画面は、橋渡しと版が違えば自分で読み込み直す。src/app/bridge-client.ts）。
+// 版が片方でも分からなければ替えない。
 // 鍵が合わない・止まらないときは止めずに bridge_port_taken を返す。起こせなかったとき、起こすポートが使われていれば同じく bridge_port_taken。
 // 標準出力は MCP だけに使い、記録は標準エラーへ出す（作業データ・キー・行の値は出さない）。
 // 結果は JSON の文字と structuredContent。写真の receive だけは、橋渡しが添えた画像を MCP の画像の中身（type: image）で渡す。
@@ -76,7 +77,7 @@ export interface RelayOptions {
 /** 替えた直後の答えに添える字（Claude が読む） */
 export const RELAY_TEXT = {
   replaced: (url: string) =>
-    `Stopped the previous version's MOYAI bridge and started this version's bridge. The open work screen tab is still the previous version, so reload the work screen: open ${url} again (open it yourself if you have a shell; otherwise ask the user to open this link).`,
+    `Stopped the MOYAI bridge of another version and started this version's bridge (${url}). An open work screen reloads itself into this version; if none is open, intake_survey with show: true opens it. Do not open it another way.`,
 };
 
 /** ビルドの commit として比べられる形か（"unknown" や試験の名前は分からないものとする） */
@@ -85,11 +86,13 @@ export function knownBuild(v: unknown): v is string {
 }
 
 /**
- * 鍵ファイルの橋渡しを替えるか：両方の版が分かり、違い、橋渡しが中継より前に起きたものだけ。
- * 中継より後に起きた橋渡しは、ほかの中継が起こしたもの（ディスクのビルドが新しくなっていても、互いに替え合わない）。
+ * 鍵ファイルの橋渡しを替えるか：両方の版が分かり、違うときに替える。ただし、ほかの中継が中継より後に起こした橋渡しは替えない
+ * （Claude Desktop と Claude Code の中継の版が違うとき、互いに替え合わない）。手で起こした橋渡し（moyai start。by が無い）は、
+ * いつ起きたものでも替える（中継と違う版の橋渡しに、ツールが届かないまま残らないように。2026-12-04）。
  */
 export function bridgeIsOld(key: KeyFile, relayBuild: string | undefined, relayStartedAt: number): boolean {
   if (!knownBuild(key.build) || !knownBuild(relayBuild) || key.build === relayBuild) return false;
+  if (key.by !== "relay") return true;
   const at = Date.parse(key.startedAt);
   return Number.isFinite(at) && at <= relayStartedAt;
 }
@@ -423,7 +426,7 @@ export function createRelayServer(opts: RelayOptions): McpServer {
         if (blocked) return toToolResult(blocked);
         const answer = await explain(await callBridge(opts, name, args, conversation, ensure));
         // 橋渡しが答えたものには、いつも作業画面の URL を添える（利用者が「画面を出して」と言ったとき、Claude が開けるように。11-07、
-        // Claude Desktop のチャットが作業画面の窓を探して見つけられなかった）。替えた直後の最初の答えには、読み込み直しの字も添える
+        // Claude Desktop のチャットが作業画面の窓を探して見つけられなかった）。替えた直後の最初の答えには、替えた知らせも添える
         const fromBridge = "ok" in answer || ERRORS[answer.error.code].from !== "relay";
         const k = fromBridge ? announce : null;
         if (k) announce = null;

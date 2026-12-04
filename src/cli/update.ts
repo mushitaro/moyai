@@ -52,7 +52,7 @@ export const UPDATE_TEXT = {
   reopen: "ツールの定義が変わりました。Claude Desktop を 1 回閉じて、開き直してください（Claude Code なら /mcp でつなぎ直す）。",
   reopenUnknown: "ツールの定義が変わったかを確かめられませんでした。Claude Desktop を 1 回閉じて、開き直してください（Claude Code なら /mcp でつなぎ直す）。",
   noReopen: "ツールの定義は変わっていないので、Claude Desktop の開き直しは要りません。",
-  reload: "開いている作業画面のタブは前の版のままです。moyai のツール（intake_survey を show: true）を呼んで、答えの作業画面を読み込み直してください。",
+  reload: "橋渡しを止めました。moyai のツール（intake_survey を show: true）を呼んでください。新しい版の橋渡しが起き、開いている作業画面は自分で読み込み直します。",
 };
 
 export interface UpdateArgs {

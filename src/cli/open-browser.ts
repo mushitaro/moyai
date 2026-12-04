@@ -1,7 +1,9 @@
-// 作業画面を既定のブラウザで開く（moyai start と、作業画面が開いていないときに橋渡しが開く）。
-// Windows で既定のブラウザが Chrome か Edge なら、別の窓（--new-window）で開く（mushitaro/moyai#44）：
-// claude.ai のタブと同じ窓のタブで開くと、「Claude と並べる」で窓どうしを並べられないので。
-// 既定のブラウザは HKCU の http の UserChoice の ProgId で見分ける（ChromeHTML・MSEdgeHTM）。分からなければ今までどおり既定のブラウザに渡す。
+// 作業画面を開く（moyai start と、作業画面がつながっていないときに橋渡しが開く）。作業画面を開くのはここだけ（docs/launch.md）。
+// Windows では、いつも作業画面だけの別の窓（--new-window）で開く（mushitaro/moyai#44）：
+// claude.ai のタブと同じ窓のタブで開くと、「Claude と並べる」で窓どうしを並べられず、Claude の操作中のタブと混ざるので。
+// 既定のブラウザが Chrome か Edge ならそれを使い（HKCU の http の UserChoice の ProgId で見分ける。ChromeHTML・MSEdgeHTM）、
+// ほかのブラウザなら Edge を使う（作業画面は Chrome か Edge で動かす。どの PC でも同じ開き方にする。2026-12-04）。
+// どちらも見つからなければ既定のブラウザに渡す。
 // 引数は決まった字と、橋渡しが作った 127.0.0.1 の URL だけ（形が違えば別の窓にしない）。実機の Windows では未確認。
 import { execFileSync, spawn } from "node:child_process";
 
@@ -37,12 +39,19 @@ function defaultBrowserWindows(): NewWindowBrowser | null {
       ["query", "HKCU\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\http\\UserChoice", "/v", "ProgId"],
       { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true, timeout: 3000 },
     );
-    const b = browserOfProgId(readProgId(out));
-    // start が見つけられる（App Paths に登録がある）ときだけ。無ければ「見つかりません」の窓が出るので、今までどおり既定のブラウザに渡す
-    return b && hasAppPath(b) ? b : null;
+    return pickNewWindowBrowser(browserOfProgId(readProgId(out)), hasAppPath);
   } catch {
-    return null;
+    return pickNewWindowBrowser(null, hasAppPath);
   }
+}
+
+/**
+ * 別の窓で開くブラウザを選ぶ：既定のブラウザが Chrome か Edge ならそれ、ほかなら Edge。
+ * start が見つけられる（App Paths に登録がある）ものだけ。どれも無ければ null（既定のブラウザに渡す。「見つかりません」の窓を出さない）
+ */
+export function pickNewWindowBrowser(preferred: NewWindowBrowser | null, installed: (b: NewWindowBrowser) => boolean): NewWindowBrowser | null {
+  if (preferred && installed(preferred)) return preferred;
+  return installed("msedge") ? "msedge" : null;
 }
 
 function hasAppPath(b: NewWindowBrowser): boolean {

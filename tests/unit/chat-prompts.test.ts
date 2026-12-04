@@ -274,7 +274,7 @@ describe("開いた印：intake_survey（show: true）", () => {
     expect(r.isError, JSON.stringify(r.content)).toBeFalsy();
     expect(r.structuredContent.screen).toEqual({ opened: true, connected: false });
     expect(r.structuredContent.note).toBe(SCREEN_NOT_CONNECTED_NOTE);
-    expect(SCREEN_NOT_CONNECTED_NOTE).toBe("The work screen is not connected yet. Please look at the tab that was opened.");
+    expect(SCREEN_NOT_CONNECTED_NOTE).toBe("The MOYAI work screen is not connected yet. Please look at the MOYAI window that was opened.");
     expect(r.structuredContent.notes).toEqual(["old"]);
     expect(opened).toHaveLength(1);
   });

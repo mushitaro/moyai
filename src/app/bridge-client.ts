@@ -55,6 +55,31 @@ const RECONNECT_GIVE_UP_MS = 120_000;
 /** 作業のあるタブがほかにあると断られたタブが、つなぎ直すまでの待ち */
 export const ELSEWHERE_RETRY_MS = 5_000;
 
+/** ビルドの commit として比べられる形か（"unknown" や開発の名前は比べない。src/cli/relay.ts の knownBuild と同じ形） */
+const KNOWN_BUILD = /^[0-9a-f]{7,40}\+?$/;
+
+/**
+ * 橋渡しと版が違う作業画面は、読み込み直してその橋渡しの版になる（中継が別の版の橋渡しを替えたあと、前の版のまま残った画面は
+ * ツールを受けられないため。2026-12-04）。両方の版が分かり、違い、このページでまだその版へ読み込み直していないときだけ（繰り返さない）。
+ */
+export function reloadsForBuild(own: string, bridge: string | undefined, reloadedFor: string | null): boolean {
+  if (!bridge || !KNOWN_BUILD.test(own) || !KNOWN_BUILD.test(bridge) || own === bridge) return false;
+  return reloadedFor !== bridge;
+}
+
+/** 読み込み直した版を、同じタブの中だけ覚える（sessionStorage。読めなければ読み込み直さない） */
+const RELOADED_FOR_KEY = "moyai.reloadedForBuild";
+function reloadPageIntoBuild(bridge: string): boolean {
+  try {
+    if (!reloadsForBuild(__MOYAI_BUILD__.commit, bridge, sessionStorage.getItem(RELOADED_FOR_KEY))) return false;
+    sessionStorage.setItem(RELOADED_FOR_KEY, bridge);
+    location.reload();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export class BridgeClient {
   private readonly secret = randomSecret();
   private ws: WebSocket | null = null;
@@ -72,7 +97,11 @@ export class BridgeClient {
   /** このタブに作業（資料か作業中の計画）があるか。橋渡しに知らせる（作業のあるタブを、あとから開いたタブに渡さない。#46） */
   private work = false;
 
-  constructor(private readonly wsUrl: string) {}
+  constructor(
+    private readonly wsUrl: string,
+    /** 橋渡しと版が違うとき、読み込み直す手（試験は差し替える）。読み込み直したら true */
+    private readonly reloadIntoBuild: (bridgeBuild: string) => boolean = reloadPageIntoBuild,
+  ) {}
 
   connect(): void {
     const ws = new WebSocket(this.wsUrl);
@@ -136,6 +165,7 @@ export class BridgeClient {
   }
 
   onWelcome(d: EventData<"bridge.welcome">): void {
+    if (d.build && this.reloadIntoBuild(d.build)) return;
     this.retries = 0;
     this.droppedAt = null;
     // 設定で選んだ言語があれば、それで描く（選んでいなければ PC の言語のまま）
