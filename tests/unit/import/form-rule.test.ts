@@ -172,3 +172,38 @@ describe("デモの発注台帳（財務会計の CSV）", () => {
     expect(an.open.filter((q) => !q.decision).length).toBe(0);
   });
 });
+
+// 読み切れていない資料を AI に知らせる（intake_survey の needsReadingRules。2026-12-04 運営者の困りごと「読めない資料の構造を自分で読もうとしない」）。
+// 帳票の日報は、未解決のセルも質問も出ないまま見出しの欄が機器になるので、この欄が無いと AI には見えない
+describe("読み切れていない資料の知らせ（needsReadingRules）", () => {
+  const WEEKDAY = { ...base, id: "date-wins", kind: "dateFormat" as const, text: "「日付」の欄は、曜日が合わなくても年月日で読む", column: "日付", format: "ymdIgnoreWeekday" as const };
+  test("規則が無いと：日報は formLabels（帳票の項目の名前を添える）、CSV は dropOnly（外す答えしか無い質問）で挙がる", async () => {
+    const s = session([]);
+    await add(s, REPORT);
+    await add(s, LEDGER);
+    const xs = s.survey().needsReadingRules;
+    const report = xs.find((x) => x.fileRef === REPORT);
+    expect(report).toMatchObject({ signs: ["formLabels"], works: 0, contracts: 0 });
+    expect(report?.repeatedLabels).toEqual(expect.arrayContaining(["日　付", "天　候", "作業責任者"]));
+    const ledger = xs.find((x) => x.fileRef === LEDGER);
+    expect(ledger?.signs).toContain("dropOnly");
+    expect(ledger?.dropOnlyQuestions.length).toBeGreaterThan(0);
+    expect(ledger?.repeatedLabels).toEqual([]);
+  });
+  test("星取表は挙がらない（質問に答えれば読める資料は、知らせない）", async () => {
+    const s = session([]);
+    const plan = fileOf("中長期整備計画");
+    await add(s, plan);
+    expect(s.survey().needsReadingRules).toEqual([]);
+  });
+  test("規則で読み切ると、どちらも挙がらない。日報の曜日の食い違う 1 枚は、日付の規則を足すまで dropOnly で残る", async () => {
+    const s = session([FORM, ...LEDGER_RULES]);
+    await add(s, REPORT);
+    await add(s, LEDGER);
+    expect(s.survey().needsReadingRules.map((x) => [x.fileRef, x.signs])).toEqual([[REPORT, ["dropOnly"]]]);
+    const t = session([FORM, WEEKDAY, ...LEDGER_RULES]);
+    await add(t, REPORT);
+    await add(t, LEDGER);
+    expect(t.survey().needsReadingRules).toEqual([]);
+  });
+});

@@ -40,9 +40,9 @@ describe("外す答えは人の言葉で", () => {
     expect(ERRORS.drop_needs_user.text).toMatch(/form/);
     expect(ERRORS.drop_needs_user.text).toMatch(/contractColumn/);
     const skill = skillMoyaiMarkdown();
-    expect(skill).toContain("### Read every file");
+    expect(skill).toContain("### 2. Read every file");
     expect(skill).toMatch(/-> form \(title, fields, lines/);
     expect(skill).toMatch(/-> contractColumn/);
-    expect(MCP_INSTRUCTIONS).toContain("\"Read every file\"");
+    expect(MCP_INSTRUCTIONS).toContain("\"Intake workflow\" phase 2");
   });
 });
