@@ -17,10 +17,11 @@
   - `dropOnly`：そのファイルについての質問に、外す・参考にする答えしか無い。
   - 20 件まで（兆候の多い順）。全体の数は `needsReadingRulesTotal`。
 - 一覧が空でないとき、結果に `readingNote`（次の手）を付ける（`NEEDS_READING_NOTE`）。Claude Desktop では MCP の instructions が効かないため、結果にも書く。内容：利用者に頼まれるのを待たず、構造を読み、ルールの下書きを `reading_rules_propose`（author ai）で置き、一覧から外れるまで読み直す。下書きは作業中の版だけで効き、承認は人の署名だけなので、置くのに許可は要らない。保存（`reading_skill_register`）と、外す・参考にする答えは、利用者の言葉のあと。
-- ツールの説明を更新した：`intake_survey`、`intake_add_files`（結果の次の手も）、`reading_rules_propose`。デモでは「読み方のルールを読み切るまで」を 1 つの段とし、同じ返事の中で何回呼んでもよいとした。
-- MCP の instructions の Intake flow に「needsReadingRules のファイルを先にルールで読む」を入れた。4,096 字に収めるため、「The other flows」の括弧の列挙を削った（Skill の Flows 節に同じものがある）。
-- 1 段目の Skill（Demo・The user's files・Files read for the first time・Read every file）、ごみ焼却施設のパックの Skill の Demo 節、`demo/README.md` の段を更新した。`demo/README.md` に段 4（ルールで読む）を追加し、ルールの例に `dateFormat`（ymdIgnoreWeekday）を足した。
-
+- 取り込みの手順を 1 本の流れにまとめ直した（運営者の指摘「Skill の変更が継ぎ足しになっていないか」）。それまでは Demo・The user's files・Files read for the first time・Read every file の各節と、Flows の「When intake cannot be settled」に、同じ流れが少しずつ違う形で書かれていた。最初の版はそこへ例外を足していた。
+  - 1 段目の Skill に「Intake workflow」の節を新設：1 Survey → 2 Read every file → 3 Ask → 4 計画を作って見せる → 5 読み方を保存する → 6 人が確定する。デモ・フォルダ・連携のどの入口もこの流れを通る。
+  - 読み違いや正しい選択肢の無い質問は「段 2 に戻る」に統一し、Flows の「When intake cannot be settled」は削除した。「Files read for the first time」は The user's files の 1 項目（1 年分を先に入れ、段 5 で残りを入れる）と段 5 に吸収した。`_加工` のファイルは段 2 の選択肢に移した。
+  - デモの進め方は「1 回の返事で 1 段」に統一し、ツールごとの「1 回の返事で 1 ツール」とその例外を削除した。
+  - MCP の instructions、ツールの説明（intake_survey・intake_add_files・connect_demo ほか）、`readingNote`、パックの Skill、`demo/README.md` は、この流れの段を指すだけにした。
 安全の決まりは変えていない。ルールの承認は人の署名だけ、外す答えは人の言葉だけ（`intake_settle` は author ai の外す答えを引き続き拒む）。
 
 ## 5 つの分け方の報告
