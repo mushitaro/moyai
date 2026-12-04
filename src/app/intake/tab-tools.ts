@@ -7,6 +7,7 @@
 // 読み取りの途中に呼ばれたら、それが終わってから答える。古い写しで答えない）。worker の無い所（試験）では同じスレッドでその場で答える。
 import type { TabSentCode } from "../../shared/errors";
 import {
+  NEEDS_READING_NOTE,
   READING_DROP_NOTE_MIN,
   SKILL_CATALOG_TOOLS,
   SURVEY_FILES_DEFAULT,
@@ -389,7 +390,7 @@ export const TAB_TOOL_RECEIVERS: Partial<Record<ToolName, Receiver>> = {
     const fileCursor = part === "files" && typeof args.cursor === "number" ? args.cursor : 0;
     const match = part === "files" && typeof args.match === "string" ? args.match : null;
     return andThen(ws.surveyWith(), (survey): TabToolResult => {
-      const empty = { files: [], samples: [], legends: [], notes: [], questions: [], stuck: [] };
+      const empty = { files: [], samples: [], legends: [], notes: [], questions: [], stuck: [], needsReadingRules: [], needsReadingRulesTotal: 0 };
       const filesTotal = survey.files.length;
       if (part === "skills") {
         const s: Record<string, unknown> = { ...survey, crosswalk: null, ...empty, filesTotal };
@@ -408,10 +409,13 @@ export const TAB_TOOL_RECEIVERS: Partial<Record<ToolName, Receiver>> = {
         ...(hit ? { filesMatched: pool.length } : {}),
         crosswalk: part === "all" || part === "crosswalk" ? crosswalkSurvey() : null,
         handoff: getHandoffMail(),
+        // 読み切れていない資料があれば、次の手を結果にも書く（AI が聞かれるのを待たず、自分でルールの下書きを置くところまで進む）
+        ...(survey.needsReadingRules.length ? { readingNote: NEEDS_READING_NOTE } : {}),
       };
       ws.note("ai", T.surveyed);
-      if (part === "compose" || part === "crosswalk") return { ok: true, data: { ...s, ...empty } };
-      if (part === "files") return { ok: true, data: { ...s, ...empty, files: s.files } };
+      const { readingNote: _readingNote, ...rest } = s;
+      if (part === "compose" || part === "crosswalk") return { ok: true, data: { ...rest, ...empty } };
+      if (part === "files") return { ok: true, data: { ...rest, ...empty, files: s.files } };
       if (part === "questions") return { ok: true, data: { ...s, files: [], samples: [], legends: [], notes: [] } };
       return { ok: true, data: s };
     });

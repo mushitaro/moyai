@@ -80,8 +80,36 @@ export interface Survey {
    * 同じ名前の機器の節が 20 以上できた資料の知らせ（note。無ければ省く）を添える（作業画面の側が足す。src/plan/new-nodes.ts）
    */
   compose: { state: "idle" | "running" | "done" | "failed"; message: string | null; newNodesByFile?: { fileRef: string; nodes: number }[]; note?: string };
+  /**
+   * 標準の読み方で読み切れていない資料と、そう判断した兆候（読み方のルールで読む候補）。
+   * 帳票の作業日報のように、未解決のセルも質問も出ないまま見出しの欄が機器になる資料は、ほかの欄からは見えないので、ここで AI に知らせる（2026-12-04 運営者の困りごと）
+   */
+  needsReadingRules: NeedsReadingRules[];
+  /** needsReadingRules の全部の数（載せるのは兆候の多い資料から 20 まで） */
+  needsReadingRulesTotal: number;
   /** 取り込みは当てはめを持たないので null。作業画面の側が作業中の計画から足す */
   crosswalk: CrosswalkSurvey | null;
+}
+
+/**
+ * 読み方のルールで読む候補の資料 1 つ。
+ * signs：formLabels（作業・星取・契約が 0 で、同じ名前の機器がシートごとにくり返す。表ではなく帳票）、
+ * silentCells（質問の無い未解決のセルが多い。読み手が表の形を読めていない）、
+ * dropOnly（この資料についての質問に、外す・参考にする答えしか無い）
+ */
+export interface NeedsReadingRules {
+  fileRef: string;
+  signs: ("formLabels" | "silentCells" | "dropOnly")[];
+  /** この資料から読めた作業（星取と作業の行）・契約・機器の数 */
+  works: number;
+  contracts: number;
+  equipment: number;
+  /** 質問の無い未解決のセルの数 */
+  silentCells: number;
+  /** 外す・参考にする答えしか無い質問の ID（8 まで） */
+  dropOnlyQuestions: string[];
+  /** formLabels のとき：シートをまたいでくり返した機器の名前（帳票の項目の名前のはず。多い順に 12 まで） */
+  repeatedLabels: string[];
 }
 
 const SAMPLE_ROWS = 20;
@@ -91,6 +119,13 @@ export const COST_MASK = "（費用）";
 const SAMPLE_TEXT = 60;
 const STUCK_FILES = 20;
 const STUCK_ROWS = 5;
+/** silentCells の兆候：質問の無い未解決のセルがこの数以上で、資料のセルのこの割合以上 */
+const SILENT_MIN = 10;
+const SILENT_SHARE = 0.1;
+/** 外す答え（セル・行・列を外す、資料を参考にする・外す）。どの選択肢もこれなら dropOnly */
+const DROP_OPTIONS: ReadonlySet<string> = new Set(["exclude", "reference", "reject"]);
+const REPEATED_LABELS = 12;
+const DROP_ONLY_IDS = 8;
 /** 注記の数の上限（帳票を何百頁も入れると、頁ごとの頭書きの注記で要約が埋まるため。止まった表の理由は先に置く） */
 const NOTES = 60;
 /**
@@ -522,6 +557,11 @@ export class IntakeSession {
     const shownNotes = [...ruleNotes, ...[...why.values()].slice(0, STUCK_FILES), ...notes];
     const moreNotes = shownNotes.length - NOTES;
     const cappedNotes = moreNotes > 0 ? [...shownNotes.slice(0, NOTES), `注記はほかに ${moreNotes} 件（頁ごとの頭書き・表の下の記入欄など）`] : shownNotes;
+    // 読み切れていない資料：兆候の多い資料から（同じ数なら入れた順）
+    const needs = needsReadingRules(an)
+      .map((x, i) => ({ x, i }))
+      .sort((a, b) => b.x.signs.length - a.x.signs.length || a.i - b.i)
+      .map(({ x }) => x);
     const state: Survey["compose"]["state"] = this.composed ? (this.composed.plan ? "done" : "failed") : "idle";
     // 質問は大きさの上限まで（分けて返す）。載せなかった件数は注記の先頭に。
     // 同じ選択肢の並び（列の役目の選択肢など）は先の質問だけに書き、後の質問は sameOptionsAs で指す（橋渡しが答えごとに書き直す）
@@ -576,10 +616,71 @@ export class IntakeSession {
       unresolvedCells: unresolved,
       ruleAnswered: an.ruleAnswers.size,
       stuck: [...stuck.values()].sort((a, b) => b.cells - a.cells).slice(0, STUCK_FILES),
+      needsReadingRules: needs.slice(0, STUCK_FILES),
+      needsReadingRulesTotal: needs.length,
       compose: { state, message: this.composed ? (this.composed.plan ? null : this.composed.blockers.join("・")) : null },
       crosswalk: null,
     };
   }
+}
+
+/** 標準の読み方で読み切れていない資料（兆候つき）。行の値は渡さない（帳票の項目の名前だけ） */
+function needsReadingRules(an: Analysis): NeedsReadingRules[] {
+  const count = (xs: readonly { file: string }[]) => xs.reduce((m, x) => m.set(x.file, (m.get(x.file) ?? 0) + 1), new Map<string, number>());
+  const marks = count(an.records.marks);
+  const events = count(an.records.events);
+  const contracts = count(an.records.contracts);
+  const names = new Map<string, Map<string, number>>();
+  for (const a of an.records.assets) {
+    const m = names.get(a.file) ?? new Map<string, number>();
+    names.set(a.file, m);
+    m.set(a.name, (m.get(a.name) ?? 0) + 1);
+  }
+  const silent = new Map<string, number>();
+  for (const lay of an.layouts)
+    for (const cell of lay.grid.cells) {
+      const st = an.composition.status.get(cellKey({ file: lay.file, sheetIndex: lay.sheetIndex, ref: cell.ref }));
+      if (st?.s === "unresolved" && !st.questionId) silent.set(lay.file, (silent.get(lay.file) ?? 0) + 1);
+    }
+  const dropOnly = new Map<string, string[]>();
+  for (const q of an.open) {
+    if (!q.options.length || !q.options.every((o) => DROP_OPTIONS.has(o.id))) continue;
+    for (const f of new Set(q.items.map((i) => i.file))) dropOnly.set(f, [...(dropOnly.get(f) ?? []), q.questionId]);
+  }
+  const out: NeedsReadingRules[] = [];
+  for (const c of an.composition.counts) {
+    const f = c.file;
+    const works = (marks.get(f) ?? 0) + (events.get(f) ?? 0);
+    const nContracts = contracts.get(f) ?? 0;
+    const byName = names.get(f) ?? new Map<string, number>();
+    const equipment = [...byName.values()].reduce((a, b) => a + b, 0);
+    const signs: NeedsReadingRules["signs"] = [];
+    // 帳票：作業も契約も読めず、機器の名前の半分以上が同じ名前のくり返し（日ごとのシートの「日　付」「天　候」…）
+    const formLabels = works === 0 && nContracts === 0 && equipment > 0 && byName.size * 2 <= equipment;
+    if (formLabels) signs.push("formLabels");
+    const s = silent.get(f) ?? 0;
+    if (s >= SILENT_MIN && s >= c.inputCells * SILENT_SHARE) signs.push("silentCells");
+    const drops = dropOnly.get(f) ?? [];
+    if (drops.length) signs.push("dropOnly");
+    if (!signs.length) continue;
+    out.push({
+      fileRef: f,
+      signs,
+      works,
+      contracts: nContracts,
+      equipment,
+      silentCells: s,
+      dropOnlyQuestions: drops.slice(0, DROP_ONLY_IDS),
+      repeatedLabels: formLabels
+        ? [...byName]
+            .filter(([, n]) => n >= 2)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, REPEATED_LABELS)
+            .map(([name]) => name.slice(0, SAMPLE_TEXT))
+        : [],
+    });
+  }
+  return out;
 }
 
 /** バイト列の SHA-256（16 進）。ブラウザでも Node でも WebCrypto で取る */

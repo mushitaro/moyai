@@ -71,4 +71,17 @@ describe("intake_survey（115 本）", () => {
     expect(String(many.data.note)).toContain("「発注台帳」に当たる資料が 2 本");
     expect(ws.draftReading("試し2")?.skill.rules[0]?.when?.file).toBe("発注台帳");
   });
+
+  it("読み切れていない資料は 20 本まで載せ、全部の数と次の手（readingNote）を添える。part: files には載せない", async () => {
+    const ws = await world();
+    const all = await runTabToolAsync(ws, "intake_survey", { part: "all" }, CTX);
+    if (!all.ok) throw new Error(all.code);
+    expect((all.data.needsReadingRules as unknown[]).length).toBe(20);
+    expect(all.data.needsReadingRulesTotal).toBe(115);
+    expect(all.data.readingNote).toContain("reading_rules_propose");
+    const files = await runTabToolAsync(ws, "intake_survey", { part: "files" }, CTX);
+    if (!files.ok) throw new Error(files.code);
+    expect(files.data.needsReadingRules).toEqual([]);
+    expect(files.data.readingNote).toBeUndefined();
+  });
 });
