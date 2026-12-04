@@ -26,6 +26,8 @@ export const keyFileSchema = z.object({
   startedAt: z.string(),
   /** 橋渡しのビルドの commit（中継が自分の版と比べ、違えば替える）。無ければ分からないものとし、替えない */
   build: z.string().max(80).optional(),
+  /** 中継が起こした橋渡しなら "relay"。無ければ手で起こしたもの（moyai start）。中継は、手で起こした別の版の橋渡しをいつでも替える */
+  by: z.literal("relay").optional(),
 });
 export type KeyFile = z.infer<typeof keyFileSchema>;
 

@@ -40,8 +40,8 @@ function staticDir(): string {
   return d;
 }
 
-async function bridge(stateDir: string | null, build?: string): Promise<Bridge> {
-  const b = await startBridge({ port: 0, staticDir: staticDir(), stateDir, ...(build ? { build } : {}) });
+async function bridge(stateDir: string | null, build?: string, by?: "relay"): Promise<Bridge> {
+  const b = await startBridge({ port: 0, staticDir: staticDir(), stateDir, ...(build ? { build } : {}), ...(by ? { by } : {}) });
   cleanups.push(() => b.close());
   return b;
 }
@@ -61,7 +61,7 @@ function launcher(stateDir: string, build: string | undefined = NEW) {
   const state = { count: 0, bridges: [] as Bridge[] };
   const launch = () => {
     state.count++;
-    void bridge(stateDir, build).then((b) => state.bridges.push(b));
+    void bridge(stateDir, build, "relay").then((b) => state.bridges.push(b));
   };
   return { state, launch };
 }
@@ -79,14 +79,19 @@ describe("版を比べる", () => {
     for (const v of [undefined, "", "unknown", "test", "9eb76"]) expect(knownBuild(v), String(v)).toBe(false);
   });
 
-  it("両方が分かり、違い、橋渡しが中継より前に起きたときだけ替える", () => {
-    expect(bridgeIsOld({ ...key, build: OLD }, NEW, after)).toBe(true);
-    expect(bridgeIsOld({ ...key, build: NEW }, NEW, after)).toBe(false);
-    expect(bridgeIsOld({ ...key }, NEW, after)).toBe(false);
-    expect(bridgeIsOld({ ...key, build: OLD }, undefined, after)).toBe(false);
-    expect(bridgeIsOld({ ...key, build: OLD }, "unknown", after)).toBe(false);
-    expect(bridgeIsOld({ ...key, build: OLD, startedAt: "" }, NEW, after)).toBe(false);
-    expect(bridgeIsOld({ ...key, build: OLD }, NEW, Date.parse(key.startedAt) - 1_000)).toBe(false);
+  it("両方が分かり違うとき、中継が起こした橋渡しは中継より前に起きたものだけ、手で起こした橋渡しはいつでも替える", () => {
+    const relay = { ...key, by: "relay" as const };
+    expect(bridgeIsOld({ ...relay, build: OLD }, NEW, after)).toBe(true);
+    expect(bridgeIsOld({ ...relay, build: NEW }, NEW, after)).toBe(false);
+    expect(bridgeIsOld({ ...relay }, NEW, after)).toBe(false);
+    expect(bridgeIsOld({ ...relay, build: OLD }, undefined, after)).toBe(false);
+    expect(bridgeIsOld({ ...relay, build: OLD }, "unknown", after)).toBe(false);
+    expect(bridgeIsOld({ ...relay, build: OLD, startedAt: "" }, NEW, after)).toBe(false);
+    expect(bridgeIsOld({ ...relay, build: OLD }, NEW, Date.parse(key.startedAt) - 1_000)).toBe(false);
+    // 手で起こした（moyai start。by が無い）別の版は、中継より後に起きていても替える
+    expect(bridgeIsOld({ ...key, build: OLD }, NEW, Date.parse(key.startedAt) - 1_000)).toBe(true);
+    expect(bridgeIsOld({ ...key, build: NEW }, NEW, Date.parse(key.startedAt) - 1_000)).toBe(false);
+    expect(bridgeIsOld({ ...key }, NEW, Date.parse(key.startedAt) - 1_000)).toBe(false);
   });
 });
 
@@ -112,7 +117,7 @@ describe("古い版の橋渡しを中継が替える", () => {
     // 新しい版が答え（作業画面はまだ無い）、URL と読み込み直しの字が添わる
     expect(r.isError).toBe(true);
     expect(texts(r)).toEqual([ERRORS.work_screen_not_open.text, JSON.stringify({ workScreenUrl: urlOf(b) }), RELAY_TEXT.replaced(urlOf(b))]);
-    expect(RELAY_TEXT.replaced(urlOf(b))).toContain("reload the work screen");
+    expect(RELAY_TEXT.replaced(urlOf(b))).toContain("reloads itself");
 
     // 次の答えには添えない。もう替えない・起こさない
     const r2: any = await c.callTool({ name: "check_results", arguments: {} });
@@ -228,10 +233,24 @@ describe("古い版の橋渡しを中継が替える", () => {
     const later = join(tempDir("moyai-replace-"), "state");
     const l2 = launcher(later);
     const c2 = await connect({ stateDir: later, version: NEW, launch: l2.launch, startedAt: Date.now() - 60_000 });
-    const other = await bridge(later, OLD);
+    const other = await bridge(later, OLD, "relay");
     expect(texts(await c2.callTool({ name: "check_results", arguments: {} })).slice(0, 1)).toEqual([ERRORS.work_screen_not_open.text]);
     expect(l2.state.count).toBe(0);
     expect(readKeyFile(later)?.key).toBe(other.relayKey);
+  });
+
+  it("中継より後に手で起こした別の版の橋渡し（moyai start・古い起動用スクリプト）も替える", async () => {
+    const stateDir = join(tempDir("moyai-replace-"), "state");
+    const l = launcher(stateDir);
+    const c = await connect({ stateDir, version: NEW, launch: l.launch, launchWaitMs: 5_000, startedAt: Date.now() - 60_000 });
+    const manual = await bridge(stateDir, OLD);
+    expect(readKeyFile(stateDir)?.by).toBeUndefined();
+    await c.callTool({ name: "check_results", arguments: {} });
+    expect(await portInUse(manual.port)).toBe(false);
+    expect(l.state.count).toBe(1);
+    const k = readKeyFile(stateDir)!;
+    expect(k.build).toBe(NEW);
+    expect(k.by).toBe("relay");
   });
 
   it("起こす手が無ければ（MOYAI_NO_BRIDGE_LAUNCH）、止めない", async () => {

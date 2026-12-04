@@ -56,11 +56,11 @@ describe("作業画面は MOYAI の道具で読み、見せる。ブラウザ・
     expect(SKILL).toContain("Reply to the user in the user's language");
   });
 
-  test("1 段目の Skill：作業画面を開く手順は intake_survey の show で、ブラウザの道具では開かない", () => {
-    const step = lines(SKILL).find((l) => l.startsWith("8. Open the work screen"));
-    expect(step).toBeDefined();
-    expect(step).toContain("intake_survey with show: true");
-    expect(step).toContain("not with browser or computer-use tools");
+  test("1 段目の Skill：作業画面を開く手順は intake_survey の show で、ブラウザの道具・シェルでは開かない（docs/launch.md）", () => {
+    expect(lines(SKILL)).toContain("8. Start MOYAI as in \"Start and show MOYAI\" below.");
+    expect(lines(SKILL)).toContain("1. Call intake_survey with show: true.");
+    const rule = lines(SKILL).find((l) => l.startsWith("Claude does not start or open MOYAI any other way"));
+    expect(rule).toContain("no opening workScreenUrl with a shell, browser tools (Claude in Chrome, the built-in browser) or computer use");
   });
 
   test("道具の説明（intake_survey）：作業画面は MOYAI の道具で読み、ブラウザの道具で触らない。道具が見えなければ一覧を見直すか開き直しを頼む", () => {

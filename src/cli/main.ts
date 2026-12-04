@@ -87,6 +87,7 @@ async function start(argv: string[]): Promise<void> {
       log: say,
       onStopRequest: () => void stopNow(),
       build: __MOYAI_BUILD__.commit,
+      ...(args.byRelay ? { by: "relay" as const } : {}),
       // 入っている MOYAI の更新（moyai_update。#65）：この cli.js が版のフォルダの中なら、その版。開発の clone なら null
       appUpdate: { root: appRoot(), running: installedCommitOf(appRoot(), process.argv[1] ?? fileURLToPath(import.meta.url)) },
       // 作業画面を開く手（work_screen_open と、作業画面が開いていないときに橋渡しが開く）
@@ -113,10 +114,10 @@ async function start(argv: string[]): Promise<void> {
   }
 }
 
-/** 橋渡し（moyai start --no-open）を、切り離した子プロセスで起こす（中継が、橋渡しが起きていないときに使う） */
+/** 橋渡し（moyai start --no-open --by-relay）を、切り離した子プロセスで起こす（中継が、橋渡しが起きていないときに使う） */
 function launchBridge(): LaunchHandle {
   const cli = process.argv[1] ?? fileURLToPath(import.meta.url);
-  const child = spawn(process.execPath, [cli, "start", "--no-open"], { detached: true, stdio: "ignore", windowsHide: true, env: process.env });
+  const child = spawn(process.execPath, [cli, "start", "--no-open", "--by-relay"], { detached: true, stdio: "ignore", windowsHide: true, env: process.env });
   const exited = new Promise<unknown>((res) => {
     child.once("exit", res);
     child.once("error", res);

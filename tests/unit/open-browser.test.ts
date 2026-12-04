@@ -1,7 +1,7 @@
 // 作業画面を開く（mushitaro/moyai#44）：Windows で既定のブラウザが Chrome か Edge なら別の窓で開く。分からなければ今までどおり。
 // cmd も reg も走らせない（引数の組み立てと答えの読み取りだけ）。実機の Windows では未確認。
 import { describe, expect, it } from "vitest";
-import { browserOfProgId, readProgId, windowsOpenArgs } from "../../src/cli/open-browser";
+import { browserOfProgId, pickNewWindowBrowser, readProgId, windowsOpenArgs } from "../../src/cli/open-browser";
 
 describe("作業画面を別の窓で開く", () => {
   it("ProgId から Chrome と Edge を見分け、ほかは分からないとする", () => {
@@ -9,6 +9,15 @@ describe("作業画面を別の窓で開く", () => {
     expect(browserOfProgId("MSEdgeHTM")).toBe("msedge");
     expect(browserOfProgId("FirefoxURL-308046B0AF4A39CB")).toBeNull();
     expect(browserOfProgId(null)).toBeNull();
+  });
+
+  it("既定のブラウザが Chrome か Edge ならそれ、ほかなら Edge。入っていなければ既定のブラウザに渡す（null）", () => {
+    const all = () => true;
+    expect(pickNewWindowBrowser("chrome", all)).toBe("chrome");
+    expect(pickNewWindowBrowser("msedge", all)).toBe("msedge");
+    expect(pickNewWindowBrowser(null, all)).toBe("msedge");
+    expect(pickNewWindowBrowser("chrome", (b) => b === "msedge")).toBe("msedge");
+    expect(pickNewWindowBrowser(null, () => false)).toBeNull();
   });
 
   it("reg query の答えから ProgId を読む", () => {

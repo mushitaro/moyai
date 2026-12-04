@@ -73,6 +73,8 @@ export interface BridgeOptions {
   onStopRequest?: () => void;
   /** このビルドの commit。鍵ファイルに書き、中継が自分の版と比べる（違えば止めて替える）。無ければ書かない（版が分からない） */
   build?: string;
+  /** 中継が起こした橋渡しなら "relay"（鍵ファイルに書く。中継が替えてよいかを決める。src/cli/relay.ts の bridgeIsOld） */
+  by?: "relay";
   /** 「Claude と並べる」の、OS の見分けと PowerShell を走らせる部品。試験は差し替える（無ければこの PC の OS と本物の PowerShell） */
   windowArrange?: { platform?: NodeJS.Platform; run?: ScriptRunner };
   /**
@@ -684,6 +686,7 @@ export async function startBridge(opts: BridgeOptions): Promise<Bridge> {
       pid: process.pid,
       startedAt: new Date(now()).toISOString(),
       ...(opts.build ? { build: opts.build } : {}),
+      ...(opts.by ? { by: opts.by } : {}),
     });
   }
 

@@ -150,9 +150,10 @@ describe("状態フォルダと引数", () => {
     expect(resolveStateDir({ XDG_STATE_HOME: "/h/.state" }, "linux").replace(/\\/g, "/")).toBe("/h/.state/moyai");
   });
   it("start の引数", () => {
-    expect(parseStartArgs([])).toEqual({ port: 43110, open: true });
-    expect(parseStartArgs(["--port", "43111", "--no-open"])).toEqual({ port: 43111, open: false });
-    expect(parseStartArgs(["--port=8080"])).toEqual({ port: 8080, open: true });
+    expect(parseStartArgs([])).toEqual({ port: 43110, open: true, byRelay: false });
+    expect(parseStartArgs(["--port", "43111", "--no-open"])).toEqual({ port: 43111, open: false, byRelay: false });
+    expect(parseStartArgs(["--port=8080"])).toEqual({ port: 8080, open: true, byRelay: false });
+    expect(parseStartArgs(["--no-open", "--by-relay"])).toEqual({ port: 43110, open: false, byRelay: true });
     expect(parseStartArgs(["--port", "0"])).toBeNull();
     expect(parseStartArgs(["--port", "x"])).toBeNull();
     expect(parseStartArgs(["--other"])).toBeNull();

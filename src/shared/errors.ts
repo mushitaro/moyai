@@ -20,7 +20,7 @@ export const ERRORS = {
   bridge_not_running: {
     from: "relay",
     to: "ai",
-    text: "The MOYAI bridge is not running. If you have a shell, run `moyai start` (node dist/cli.js start) in the background in the repository folder, and tell the user the reason it prints.",
+    text: "The MOYAI bridge could not be started. Do not start MOYAI another way (no moyai start, scripts or searching for folders); ask the user in one line to reopen Claude, then call intake_survey with show: true again.",
   },
   bridge_port_taken: {
     from: "relay",
@@ -73,14 +73,14 @@ export const ERRORS = {
     from: "bridge",
     to: "ai",
     http: 200,
-    text: "The work screen is not open. Open the work screen URL (workScreenUrl in the result right after the bridge started; default http://127.0.0.1:43110/) in Chrome or Edge (open it yourself if you have a shell; otherwise ask the user to open the link).",
+    text: "The work screen is not open. Call intake_survey with show: true; the bridge opens it in its own window. Do not open it yourself. Only if it still does not open, give the user workScreenUrl in one line to open in Chrome or Edge.",
   },
   // intake_survey（show: true）で、橋渡しがブラウザを開いたのに、作業画面のタブが時間内につながらなかった（もう 1 つ開かない）
   work_screen_not_connected: {
     from: "bridge",
     to: "ai",
     http: 200,
-    text: "The work screen was opened in the default browser, but the tab did not connect in time. Tell the user \"The work screen is not connected yet. Please look at the tab that was opened.\" and, once they have looked, call intake_survey again. If the opened tab cannot be found, open the work screen URL (workScreenUrl) in Chrome or Edge (open it yourself if you have a shell; otherwise ask the user to open the link).",
+    text: "The work screen was opened in its own browser window, but it did not connect in time. Tell the user \"The MOYAI work screen is not connected yet. Please look at the MOYAI window that was opened.\" and, once they have looked, call intake_survey with show: true again. Do not open the work screen yourself.",
   },
   tab_no_answer: {
     from: "bridge",
